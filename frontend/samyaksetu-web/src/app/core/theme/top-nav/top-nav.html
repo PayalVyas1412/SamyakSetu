@@ -1,0 +1,50 @@
+<nav class="top-nav">
+
+  @if (showConfigLinks) {
+    <button
+      routerLink="/configuration/process-master"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Process Master
+    </button>
+    <button
+      routerLink="/configuration/company-master"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Company Master
+    </button>
+    <button
+      routerLink="/configuration/customer-details"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Customer Details Master
+    </button>
+    <button
+      routerLink="/configuration/employee-details"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Employee Details Master
+    </button>
+    <button
+      routerLink="/configuration/barcode-master"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Barcode Master
+    </button>
+  }
+
+  @if (showTransactionLinks) {
+    <button
+      routerLink="/transaction-module/issue-packet"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Issue Packet
+    </button>
+    <button
+      routerLink="/transaction-module/return-packet"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }">
+      Return Packet
+    </button>
+  }
+</nav>

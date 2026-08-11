@@ -1,0 +1,163 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Configuration / Customer Details Master</div>
+      <h2>Customer Details Master</h2>
+      <p>Manage customer records, company details, and tax identification profiles.</p>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-search">
+      <input type="text" placeholder="Search Customer by name, company, email, or GST No..." [value]="searchTerm()"
+        (input)="onSearchChange($event)" />
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn-secondary" (click)="loadCustomers()" [disabled]="isLoading()">
+        {{ isLoading() ? 'Loading...' : 'Refresh' }}
+      </button>
+
+      <button type="button" class="btn-primary" (click)="addCustomer()" [disabled]="isLoading()">
+        Add Customer
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" (click)="loadCustomers()" class="btn-retry">Retry</button>
+    </div>
+  }
+
+  <div class="grid-card ag-theme-quartz" style="height: 520px; width: 100%;">
+    <ag-grid-angular style="width: 100%; height: 100%;" [rowData]="filteredRows()" [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef" [context]="gridContext" [pagination]="true" [paginationPageSize]="10"
+      [paginationPageSizeSelector]="pageSizeOptions" [animateRows]="true"
+      [rowSelection]="rowSelection"></ag-grid-angular>
+  </div>
+
+  @if (isDeleteModalOpen()) {
+    <div class="modal-backdrop" (click)="closeDeleteModal()">
+      <div class="delete-modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-icon-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </div>
+        <h3 class="modal-title">Delete Customer?</h3>
+        <p class="modal-body">
+          Are you sure you want to delete <strong>{{ customerToDeleteName() || 'this customer' }}</strong>? This action will permanently remove the customer record from the database and cannot be undone.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-cancel" (click)="closeDeleteModal()" [disabled]="isDeleting()">
+            Cancel
+          </button>
+          <button type="button" class="btn-modal-delete" (click)="confirmDeleteCustomer()" [disabled]="isDeleting()">
+            {{ isDeleting() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (isFormModalOpen()) {
+    <div class="modal-backdrop" (click)="closeFormModal()">
+      <div class="form-modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ formMode() === 'add' ? 'Add New Customer' : 'Edit Customer' }}</h3>
+          <button type="button" class="btn-close" (click)="closeFormModal()" [disabled]="isSaving()">×</button>
+        </div>
+
+        <form [formGroup]="customerForm" (ngSubmit)="saveCustomer()" class="modal-form">
+          @if (formErrorMessage()) {
+            <div class="alert-error">
+              {{ formErrorMessage() }}
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="customerName">Customer Name <span class="required">*</span></label>
+              <input id="customerName" type="text" formControlName="customerName" class="form-input"
+                placeholder="e.g. Rajesh Sharma" />
+              @if (customerForm.get('customerName')?.touched && customerForm.get('customerName')?.invalid) {
+                <div class="field-error">Customer Name is required (min 2 characters).</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="companyName">Company Name <span class="required">*</span></label>
+              <input id="companyName" type="text" formControlName="companyName" class="form-input"
+                placeholder="e.g. Apex Packaging Ltd." />
+              @if (customerForm.get('companyName')?.touched && customerForm.get('companyName')?.invalid) {
+                <div class="field-error">Company Name is required (min 2 characters).</div>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contactno">Contact No <span class="required">*</span></label>
+              <input id="contactno" type="text" formControlName="contactno" class="form-input"
+                placeholder="10-digit mobile number" maxlength="10" />
+              @if (customerForm.get('contactno')?.touched && customerForm.get('contactno')?.invalid) {
+                <div class="field-error">Contact No is required (10 digits).</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email Address <span class="required">*</span></label>
+              <input id="email" type="email" formControlName="email" class="form-input"
+                placeholder="e.g. info@company.com" />
+              @if (customerForm.get('email')?.touched && customerForm.get('email')?.invalid) {
+                <div class="field-error">Please enter a valid email address.</div>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="GSTno">GST No <span class="optional">(Optional)</span></label>
+              <input id="GSTno" type="text" formControlName="GSTno" class="form-input"
+                placeholder="15-character GST identification" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="Adresss">Address <span class="optional">(Optional)</span></label>
+            <textarea id="Adresss" formControlName="Adresss" class="form-textarea" rows="2"
+              placeholder="Street address, building, industrial area..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="city">City <span class="optional">(Optional)</span></label>
+              <input id="city" type="text" formControlName="city" class="form-input" placeholder="e.g. Mumbai" />
+            </div>
+
+            <div class="form-group">
+              <label for="postalCode">Postal Code <span class="optional">(Optional)</span></label>
+              <input id="postalCode" type="text" formControlName="postalCode" class="form-input" placeholder="e.g. 400093" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-modal-cancel" (click)="closeFormModal()" [disabled]="isSaving()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-modal-save" [disabled]="isSaving() || customerForm.invalid">
+              {{ isSaving() ? 'Saving...' : (formMode() === 'add' ? 'Save Customer' : 'Update Customer') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</section>

@@ -1,0 +1,65 @@
+<main class="main-content">
+  <section
+  class="auth-wrapper"
+  [class.signup-mode]="activeMode === 'register'"
+  [class.auth-wrapper--transitioning]="isTransitioning"
+  [class.auth-wrapper--moving-to-login]="animationDirection === 'to-login'"
+  [class.auth-wrapper--moving-to-register]="animationDirection === 'to-register'">
+    <div class="blue-panel">
+      <div
+        class="blue-content blue-content--login"
+        [class.blue-content--active]="activeMode === 'login'"
+      >
+        <h2>WELCOME!</h2>
+        <p>
+          Enter your details and start<br />
+          your journey with us
+        </p>
+
+        <button
+          type="button"
+          class="btn-panel"
+          (click)="showRegister()"
+        >
+          SIGNUP
+        </button>
+      </div>
+
+      <div
+        class="blue-content blue-content--register"
+        [class.blue-content--active]="activeMode === 'register'"
+      >
+        <h2>HELLO AGAIN!</h2>
+        <p>
+          Already have an account?<br />
+          Sign in and continue<br />
+          your journey
+        </p>
+
+        <button
+          type="button"
+          class="btn-panel" [disabled]="isTransitioning"
+          (click)="showLogin()"
+        >
+          LOGIN
+        </button>
+      </div>
+    </div>
+
+    <div class="white-card">
+      <div
+        class="auth-form-panel auth-form-panel--login"
+        [class.auth-form-panel--active]="activeMode === 'login'"
+      >
+        <app-login-form></app-login-form>
+      </div>
+
+      <div
+        class="auth-form-panel auth-form-panel--register"
+        [class.auth-form-panel--active]="activeMode === 'register'"
+      >
+        <app-register-form (registrationSucceeded)="showLogin()"></app-register-form>
+      </div>
+    </div>
+  </section>
+</main>

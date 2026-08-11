@@ -1,0 +1,192 @@
+<section class="page-shell">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Configuration / Employee Details Master</div>
+      <h2>Employee Details Master</h2>
+      <p>Manage employee records, codes, shifts, and contact profiles.</p>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-search">
+      <input type="text" placeholder="Search Employee by code, name, mobile, department..." [value]="searchTerm()"
+        (input)="onSearchChange($event)" />
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn-secondary" (click)="loadEmployees()" [disabled]="isLoading()">
+        {{ isLoading() ? 'Loading...' : 'Refresh' }}
+      </button>
+
+      <button type="button" class="btn-primary" (click)="addEmployee()" [disabled]="isLoading()">
+        Add Employee
+      </button>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" (click)="loadEmployees()" class="btn-retry">Retry</button>
+    </div>
+  }
+
+  <div class="grid-card ag-theme-quartz" style="height: 520px; width: 100%;">
+    <ag-grid-angular style="width: 100%; height: 100%;" [rowData]="filteredRows()" [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef" [context]="gridContext" [pagination]="true" [paginationPageSize]="10"
+      [paginationPageSizeSelector]="pageSizeOptions" [animateRows]="true"
+      [rowSelection]="rowSelection"></ag-grid-angular>
+  </div>
+
+  @if (isDeleteModalOpen()) {
+    <div class="modal-backdrop" (click)="closeDeleteModal()">
+      <div class="delete-modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-icon-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </div>
+
+        <h3 class="modal-title">Delete Employee Record</h3>
+        <p class="modal-message">
+          Are you sure you want to delete this employee? This action cannot be undone.
+        </p>
+
+        <div class="delete-modal-actions">
+          <button type="button" class="btn-cancel" (click)="closeDeleteModal()" [disabled]="isDeleting()">
+            Cancel
+          </button>
+          <button type="button" class="btn-confirm-delete" (click)="confirmDelete()" [disabled]="isDeleting()">
+            {{ isDeleting() ? 'Deleting...' : 'Yes, Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (isFormModalOpen()) {
+    <div class="modal-backdrop" (click)="closeFormModal()">
+      <div class="form-modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ formMode() === 'add' ? 'Add New Employee' : 'Edit Employee' }}</h3>
+          <button type="button" class="btn-close-modal" (click)="closeFormModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form [formGroup]="employeeForm" (ngSubmit)="saveEmployee()" class="modal-body">
+          @if (formErrorMessage()) {
+            <div class="alert-error">
+              {{ formErrorMessage() }}
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="employeeCode">Employee Code <span class="required">*</span></label>
+              <input id="employeeCode" type="text" formControlName="employeeCode" class="form-input"
+                placeholder="e.g. EMP-001" />
+              @if (employeeForm.get('employeeCode')?.touched && employeeForm.get('employeeCode')?.invalid) {
+                <div class="field-error">Employee Code is required.</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="employeeName">Employee Name <span class="required">*</span></label>
+              <input id="employeeName" type="text" formControlName="employeeName" class="form-input"
+                placeholder="e.g. Rajesh Sharma" />
+              @if (employeeForm.get('employeeName')?.touched && employeeForm.get('employeeName')?.invalid) {
+                <div class="field-error">Employee Name is required (min 2 characters).</div>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobileno">Mobile No <span class="required">*</span></label>
+              <input id="mobileno" type="text" formControlName="mobileno" class="form-input"
+                placeholder="10-digit mobile number" maxlength="10" />
+              @if (employeeForm.get('mobileno')?.touched && employeeForm.get('mobileno')?.invalid) {
+                <div class="field-error">Mobile No is required (10 digits).</div>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email Address <span class="required">*</span></label>
+              <input id="email" type="email" formControlName="email" class="form-input"
+                placeholder="e.g. employee@company.com" />
+              @if (employeeForm.get('email')?.touched && employeeForm.get('email')?.invalid) {
+                <div class="field-error">Please enter a valid email address.</div>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="Shift">Shift <span class="optional">(Optional)</span></label>
+              <select id="Shift" formControlName="Shift" class="form-select">
+                <option value="">-- Select Shift --</option>
+                <option value="A">Shift A</option>
+                <option value="B">Shift B</option>
+                <option value="C">Shift C</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="process">Process <span class="optional">(Optional)</span></label>
+              <select id="process" formControlName="process" class="form-select">
+                <option value="">-- Select Process --</option>
+                @for (proc of masterProcesses(); track proc.id) {
+                  <option [value]="proc.id">{{ proc.processName }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="Department">Department <span class="optional">(Optional)</span></label>
+              <input id="Department" type="text" formControlName="Department" class="form-input"
+                placeholder="e.g. Production" />
+            </div>
+
+            <div class="form-group">
+              <label for="Designation">Designation <span class="optional">(Optional)</span></label>
+              <input id="Designation" type="text" formControlName="Designation" class="form-input"
+                placeholder="e.g. Supervisor" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="DOJ">Date of Joining <span class="optional">(Optional)</span></label>
+            <input id="DOJ" type="date" formControlName="DOJ" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label for="Address">Address <span class="optional">(Optional)</span></label>
+            <textarea id="Address" formControlName="Address" class="form-textarea" rows="2"
+              placeholder="Street address, building, city..."></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-modal-cancel" (click)="closeFormModal()" [disabled]="isSaving()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-modal-save" [disabled]="isSaving() || employeeForm.invalid">
+              {{ isSaving() ? 'Saving...' : (formMode() === 'add' ? 'Save Employee' : 'Update Employee') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</section>

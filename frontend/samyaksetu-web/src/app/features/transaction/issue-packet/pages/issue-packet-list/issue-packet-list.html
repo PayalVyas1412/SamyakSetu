@@ -1,0 +1,269 @@
+<div class="page-shell">
+  <!-- Top Header Card -->
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">Transaction Module / Issue Packet</div>
+      <h2>Issue Packet</h2>
+      <p>Search and manage issue packets with detailed information.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="loadPackets()" [disabled]="isLoading()">
+        {{ isLoading() ? 'Loading...' : 'Refresh' }}
+      </button>
+      <button type="button" class="btn-primary" (click)="openAddModal()">
+        + New Issue Packet
+      </button>
+    </div>
+  </div>
+
+  <!-- Single Combined Toolbar Card (Process, Employee, Barcode & Search) -->
+  <div class="panel-card single-toolbar-card">
+    <div class="panel-title"><span class="accent-line"></span>Issue</div>
+    <div class="toolbar-content">
+      <div class="form-group-inline">
+        <label>Process <span class="required">*</span></label>
+        <select class="form-select" [value]="selectedFilterProcessId()" (change)="onProcessFilterChange($event)">
+          <option value="">All Processes</option>
+          @for (proc of masterProcesses(); track proc.id) {
+          <option [value]="proc.id">{{ proc.processName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group-inline">
+        <label>Emp <span class="required">*</span></label>
+        <select class="form-select" [value]="selectedFilterEmployeeId()" (change)="onEmployeeFilterChange($event)">
+          <option value="">All Employees</option>
+          @for (emp of masterEmployees(); track emp.id) {
+          <option [value]="emp.id">{{ emp.employeeName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <div class="form-group-inline barcode-inline">
+        <label>Barcode :</label>
+        <select class="form-select barcode-select" [value]="selectedFilterBarcodeId()"
+          (change)="onBarcodeFilterChange($event)">
+          <option value="">Enter Barcode</option>
+          @for (bc of masterBarcodes(); track bc.id) {
+          <option [value]="bc.id">{{ bc.barcode }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" class="btn-search-list" (click)="applySearch()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round" class="search-icon">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        Search
+      </button>
+    </div>
+  </div>
+
+  <!-- Grid Card -->
+  <div class="grid-card ag-theme-quartz" style="height: 500px; width: 100%;">
+    <ag-grid-angular style="width: 100%; height: 100%;" [rowData]="filteredRows()" [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef" [rowSelection]="rowSelection" [pagination]="true" [paginationPageSize]="10"
+      [paginationPageSizeSelector]="pageSizeOptions" [context]="gridContext"
+      [overlayNoRowsTemplate]="noRowsOverlay"></ag-grid-angular>
+  </div>
+
+  <!-- ADD / EDIT MODAL POPUP -->
+  @if (isFormModalOpen()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          {{ formMode() === 'add' ? 'Add New Issue Packet' : 'Edit Issue Packet' }}
+        </h3>
+        <button type="button" class="btn-close" (click)="closeFormModal()">×</button>
+      </div>
+
+      <form [formGroup]="packetForm" (ngSubmit)="savePacket()">
+        @if (formErrorMessage()) {
+        <div class="form-error-alert">
+          {{ formErrorMessage() }}
+        </div>
+        }
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Process <span class="required">*</span></label>
+            <select formControlName="processID" class="form-select"
+              [class.invalid]="packetForm.get('processID')?.invalid && packetForm.get('processID')?.touched">
+              <option value="">-- Select Process --</option>
+              @for (proc of masterProcesses(); track proc.id) {
+              <option [value]="proc.id">{{ proc.processName }}</option>
+              }
+            </select>
+            @if (packetForm.get('processID')?.invalid && packetForm.get('processID')?.touched) {
+            <span class="error-text">Process is required</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Employee <span class="required">*</span></label>
+            <select formControlName="employeeID" class="form-select"
+              [class.invalid]="packetForm.get('employeeID')?.invalid && packetForm.get('employeeID')?.touched">
+              <option value="">-- Select Employee --</option>
+              @for (emp of masterEmployees(); track emp.id) {
+              <option [value]="emp.id">{{ emp.employeeName }}</option>
+              }
+            </select>
+            @if (packetForm.get('employeeID')?.invalid && packetForm.get('employeeID')?.touched) {
+            <span class="error-text">Employee is required</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Barcode <span class="required">*</span></label>
+            <select formControlName="barcodeID" class="form-select"
+              [class.invalid]="packetForm.get('barcodeID')?.invalid && packetForm.get('barcodeID')?.touched">
+              <option value="">-- Select Barcode --</option>
+              @for (bc of masterBarcodes(); track bc.id) {
+              <option [value]="bc.id">{{ bc.barcode }}</option>
+              }
+            </select>
+            @if (packetForm.get('barcodeID')?.invalid && packetForm.get('barcodeID')?.touched) {
+            <span class="error-text">Barcode is required</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ref # <span class="required">*</span></label>
+            <input type="text" formControlName="ref" placeholder="Enter Ref Number" class="form-input" />
+            @if (packetForm.get('ref')?.invalid && packetForm.get('ref')?.touched) {
+            <span class="error-text">Reference is required</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Packet # <span class="required">*</span></label>
+            <input type="text" formControlName="packet" placeholder="Enter Packet Number" class="form-input" />
+            @if (packetForm.get('packet')?.invalid && packetForm.get('packet')?.touched) {
+            <span class="error-text">Packet number is required</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Shape</label>
+            <input type="text" formControlName="shape" placeholder="e.g. Round" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Color</label>
+            <input type="text" formControlName="color" placeholder="e.g. D" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Clarity</label>
+            <input type="text" formControlName="clarity" placeholder="e.g. VVS1" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Issue Date</label>
+            <input type="date" formControlName="issueDate" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Carat</label>
+            <input type="text" formControlName="carat" placeholder="e.g. 1.50" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Pcs</label>
+            <input type="text" formControlName="pcs" placeholder="e.g. 1" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Stock Cts</label>
+            <input type="text" formControlName="stockCts" placeholder="e.g. 1.50" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Stock Pcs</label>
+            <input type="text" formControlName="stockPcs" placeholder="e.g. 1" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Last Employee</label>
+            <input type="text" formControlName="lastEmployee" placeholder="e.g. Rup-Ex" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Event</label>
+            <input type="text" formControlName="Event" placeholder="e.g. Issue" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Bkg (Brg)</label>
+            <input type="number" formControlName="Bkg" placeholder="0" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>P.P.</label>
+            <input type="number" formControlName="pp" placeholder="0" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label>Assort</label>
+            <input type="text" formControlName="Assort" placeholder="e.g. Good" class="form-input" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeFormModal()" [disabled]="isSaving()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-submit" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : (formMode() === 'add' ? 'Create Packet' : 'Save Changes') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  }
+
+  <!-- DELETE CONFIRMATION MODAL POPUP -->
+  @if (isDeleteModalOpen()) {
+  <div class="modal-backdrop" (click)="closeDeleteModal()">
+    <div class="modal-card modal-delete" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirm Deletion</h3>
+        <button type="button" class="btn-close" (click)="closeDeleteModal()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          Are you sure you want to delete issue packet
+          <strong>{{ packetToDeleteRef() }}</strong>?
+        </p>
+        <p class="warning-text">This action cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeDeleteModal()" [disabled]="isDeleting()">
+          Cancel
+        </button>
+        <button type="button" class="btn-delete" (click)="confirmDelete()" [disabled]="isDeleting()">
+          {{ isDeleting() ? 'Deleting...' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+</div>

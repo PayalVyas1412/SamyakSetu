@@ -1,0 +1,13 @@
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <div class="head-icon">●</div>
+    <span class="head-title">Workspace</span>
+  </div>
+  <nav class="sidebar-nav">
+    @for (link of links; track link.route) {
+      <button [routerLink]="link.route" routerLinkActive="active">
+        <span class="nav-icon">{{ link.icon }}</span> {{ link.label }}
+      </button>
+    }
+  </nav>
+</aside>
